@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ccportfolio"
+version = "0.1.0"
+description = "Synthetic Indian credit-card portfolio generator with an IFRS 9 expected credit loss (ECL) engine."
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Diganta Datta" }]
+requires-python = ">=3.10"
+keywords = ["synthetic-data", "credit-risk", "ifrs9", "expected-credit-loss", "credit-cards"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+]
+dependencies = [
+    "numpy>=1.26",
+    "pandas>=2.1",
+    "pyarrow>=14",
+    "pyyaml>=6.0",
+    "matplotlib>=3.8",
+    "scikit-learn>=1.4",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.5"]
+names = ["faker>=24.0"]
+
+[project.scripts]
+ccportfolio = "ccportfolio.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+ccportfolio = ["default_config.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "NPY"]
+ignore = ["E501"]

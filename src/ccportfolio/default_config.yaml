@@ -1,0 +1,166 @@
+# Default configuration for the synthetic credit-card portfolio and the IFRS 9 engine.
+# Any key can be overridden by passing `--config my.yaml` (deep-merged on top of this file).
+# All monetary values are in INR.
+
+seed: 42
+
+generator:
+  n_customers: 5000
+  n_months: 24
+  start_month: "2024-01"          # first statement month (YYYY-MM)
+  second_card_share: 0.15         # share of customers holding a second card
+  seasoned_share: 0.80            # share of accounts opened before the observation window
+  synthetic_names: false          # requires `pip install .[names]` (Faker, en_IN locale)
+
+  city_tiers:
+    tier_1:
+      share: 0.50
+      income_multiplier: 1.25
+      cities: [Mumbai, Delhi, Bengaluru, Chennai, Hyderabad, Kolkata, Pune, Ahmedabad]
+    tier_2:
+      share: 0.32
+      income_multiplier: 1.00
+      cities: [Jaipur, Lucknow, Chandigarh, Indore, Kochi, Coimbatore, Nagpur, Bhopal, Surat, Vadodara]
+    tier_3:
+      share: 0.18
+      income_multiplier: 0.80
+      cities: [Mysuru, Nashik, Dehradun, Ranchi, Raipur, Udaipur, Madurai, Varanasi, Siliguri, Jabalpur]
+
+  occupations:                     # share and median annual income (INR) before city adjustment
+    salaried:        {share: 0.52, median_income: 750000, risk_shift: 0.00}
+    self_employed:   {share: 0.16, median_income: 900000, risk_shift: 0.20}
+    business_owner:  {share: 0.12, median_income: 1400000, risk_shift: 0.10}
+    professional:    {share: 0.10, median_income: 1800000, risk_shift: -0.20}
+    gig_contract:    {share: 0.06, median_income: 450000, risk_shift: 0.35}
+    retired:         {share: 0.04, median_income: 500000, risk_shift: -0.10}
+
+  income_bands:                    # lower bounds (INR per year) -> label
+    - [0, "<5L"]
+    - [500000, "5-10L"]
+    - [1000000, "10-25L"]
+    - [2500000, "25-50L"]
+    - [5000000, "50L+"]
+
+  products:
+    classic:   {limit_min: 25000,  limit_max: 100000,  apr: 0.42, annual_fee: 499,  fee_waiver_spend: 100000}
+    gold:      {limit_min: 50000,  limit_max: 250000,  apr: 0.42, annual_fee: 999,  fee_waiver_spend: 200000}
+    platinum:  {limit_min: 150000, limit_max: 600000,  apr: 0.40, annual_fee: 2999, fee_waiver_spend: 400000}
+    signature: {limit_min: 400000, limit_max: 1500000, apr: 0.38, annual_fee: 9999, fee_waiver_spend: 1000000}
+
+  product_mix_by_income_band:      # probability of product given income band
+    "<5L":    {classic: 1.00}
+    "5-10L":  {classic: 0.60, gold: 0.40}
+    "10-25L": {gold: 0.55, platinum: 0.45}
+    "25-50L": {platinum: 0.65, signature: 0.35}
+    "50L+":   {platinum: 0.30, signature: 0.70}
+
+  limit_to_income: 0.22            # median credit limit as a share of annual income
+
+  segments:                        # latent behaviour segments (ground truth, never used as model input)
+    transactor:
+      share: 0.45
+      spend_ratio: 0.20            # median monthly spend / credit limit
+      initial_utilisation: 0.12
+      pay_probs: {full: 0.92, minimum: 0.02, partial: 0.055, missed: 0.005}
+      cure_prob: 0.80              # probability of curing when 30 DPD (decays with each extra cycle)
+    revolver:
+      share: 0.45
+      spend_ratio: 0.12
+      initial_utilisation: 0.50
+      pay_probs: {full: 0.10, minimum: 0.38, partial: 0.508, missed: 0.012}
+      cure_prob: 0.60
+    distressed:
+      share: 0.10
+      spend_ratio: 0.12
+      initial_utilisation: 0.80
+      pay_probs: {full: 0.02, minimum: 0.45, partial: 0.48, missed: 0.05}
+      cure_prob: 0.45
+
+  segment_migration:               # monthly probabilities of behaviour drift
+    revolver_to_distressed: 0.004
+    distressed_to_revolver: 0.020
+    transactor_to_revolver: 0.003
+
+  cure_decay: 0.55                 # cure probability multiplier for each extra missed cycle
+  block_spend_at_cycles: 2         # card blocked for new purchases from 60 DPD
+  chargeoff_cycles: 6              # write-off at 180 DPD
+  recovery_rate_mean:              # post write-off recovery (share of charged-off balance)
+    classic: 0.12
+    gold: 0.15
+    platinum: 0.18
+    signature: 0.22
+
+  statement:
+    min_due_pct: 0.05
+    min_due_floor: 200
+    gst_rate: 0.18
+    late_fee_tiers:                # [upper bound of closing balance, fee]
+      - [500, 0]
+      - [5000, 500]
+      - [10000, 750]
+      - [25000, 950]
+      - [50000, 1100]
+      - [1.0e12, 1300]
+
+  spend_categories:                # base wallet share and average ticket size (INR)
+    groceries:       {share: 0.18, avg_ticket: 1400}
+    dining:          {share: 0.10, avg_ticket: 1100}
+    fuel:            {share: 0.10, avg_ticket: 2200}
+    utilities_bills: {share: 0.12, avg_ticket: 1800}
+    online_shopping: {share: 0.16, avg_ticket: 1900}
+    apparel:         {share: 0.08, avg_ticket: 2600}
+    electronics:     {share: 0.07, avg_ticket: 12000}
+    travel:          {share: 0.09, avg_ticket: 7500}
+    entertainment:   {share: 0.05, avg_ticket: 900}
+    jewellery:       {share: 0.05, avg_ticket: 18000}
+
+  seasonality:
+    # total spend index by calendar month (Jan..Dec); Oct-Nov carry the festival season
+    total_index: [1.00, 0.94, 0.98, 0.97, 1.00, 0.96, 0.95, 1.02, 1.05, 1.32, 1.26, 1.12]
+    # category multipliers applied on top of base wallet share in specific months
+    category_uplift:
+      "10": {jewellery: 2.6, electronics: 1.9, apparel: 1.7, online_shopping: 1.6}
+      "11": {jewellery: 2.2, electronics: 1.6, apparel: 1.5, online_shopping: 1.5}
+      "12": {travel: 1.4, dining: 1.25, entertainment: 1.2}
+      "4":  {travel: 1.25}
+      "5":  {travel: 1.35}
+
+macro:
+  ar_coefficient: 0.70             # AR(1) persistence of the monthly macro stress factor
+  noise_sd: 0.35
+  stress_start: 12                 # month index where a mild stress episode begins
+  stress_length: 6
+  stress_peak: 1.20
+  miss_sensitivity: 0.45           # log-multiplier on missed-payment probability per unit of stress
+
+ifrs9:
+  default_dpd: 90                  # Stage 3 / default definition
+  sicr:
+    dpd_backstop: 30               # 30+ DPD rebuttable presumption -> Stage 2
+    pd_ratio_threshold: 2.5        # relative deterioration of 12m PD vs initial recognition
+    pd_abs_threshold: 0.01         # minimum absolute PD increase for the relative test
+  lifetime_months: 36              # behavioural life for revolving exposures
+  pd_model:
+    outcome_window: 12
+    test_size: 0.30
+    regularisation_c: 1.0
+  ccf:                             # credit conversion factor on undrawn limit (Stage 1 and 2)
+    classic: 0.70
+    gold: 0.60
+    platinum: 0.50
+    signature: 0.40
+  lgd:
+    assumed_recovery_rate:         # prior used when observed recoveries are thin
+      classic: 0.12
+      gold: 0.15
+      platinum: 0.18
+      signature: 0.22
+    assumed_cure_rate: 0.20        # prior share of 90+ DPD accounts that return to current
+    credibility_k: 50              # weight on observed data = n / (n + k)
+    recovery_lag_months: 18        # average time from default to recovery (for discounting)
+    floor: 0.45
+  scenarios:                       # forward-looking macro scenarios
+    base:     {weight: 0.50, macro_z: 0.0,  lgd_multiplier: 1.00}
+    upside:   {weight: 0.20, macro_z: -1.0, lgd_multiplier: 0.95}
+    downside: {weight: 0.30, macro_z: 2.0,  lgd_multiplier: 1.10}
+  pd_macro_sensitivity: 0.35       # logit shift in PD per unit of macro_z

@@ -1,0 +1,9 @@
+# Example override file: a harsher forward-looking view.
+# Usage: python -m ccportfolio ecl --data data/ --config configs/severe_downside.yaml --out outputs_severe/
+ifrs9:
+  scenarios:
+    base:     {weight: 0.40, macro_z: 0.0,  lgd_multiplier: 1.00}
+    upside:   {weight: 0.10, macro_z: -1.0, lgd_multiplier: 0.95}
+    downside: {weight: 0.50, macro_z: 3.0,  lgd_multiplier: 1.15}
+  sicr:
+    pd_ratio_threshold: 2.0

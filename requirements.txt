@@ -1,0 +1,9 @@
+numpy>=1.26
+pandas>=2.1
+pyarrow>=14
+pyyaml>=6.0
+matplotlib>=3.8
+scikit-learn>=1.4
+# development
+pytest>=8.0
+ruff>=0.5
