@@ -1,0 +1,34 @@
+name,passed,failures,detail
+pk_unique:customers,True,0,key=['customer_id']
+pk_unique:accounts,True,0,key=['account_id']
+pk_unique:monthly_statements,True,0,"key=['account_id', 'month_index']"
+pk_unique:transactions_summary,True,0,"key=['account_id', 'month_index', 'category']"
+pk_unique:macro,True,0,key=['month_index']
+fk:accounts.customer_id->customers,True,0,orphan accounts
+fk:statements.account_id->accounts,True,0,orphan statements
+fk:transactions->statements,True,0,orphan category rows
+fk:statements.month_index->macro,True,0,months without macro factor
+customers_have_accounts,True,0,customers without any card
+balance_reconciles,True,0,opening - payment + charges = closing
+opening_equals_prior_closing,True,0,balance carry-forward
+minimum_due_carries_forward,True,0,min due carry-forward
+contiguous_months,True,0,no missing statement months
+category_spend_equals_purchases,True,0,transactions summary vs purchases
+utilisation_consistent,True,0,utilisation = closing / limit
+no_negative_amounts,True,0,"['payment', 'purchases', 'interest', 'late_fee', 'annual_fee', 'gst', 'minimum_due']"
+no_negative_balances,True,0,opening/closing >= 0
+payment_not_above_balance,True,0,no overpayment
+credit_limit_positive,True,0,limit > 0
+minimum_due_not_above_balance,True,0,min due <= closing
+customer_age_in_range,True,0,18 <= age <= 100
+bureau_score_in_range,True,0,300..900
+income_positive,True,0,annual income > 0
+transaction_rows_positive,True,0,amount and count > 0
+dpd_follows_payments,True,0,dpd = prev + 30 if missed else 0
+payment_type_matches_dpd,True,0,missed flag vs payment_type
+late_fee_only_when_missed,True,0,late fee implies missed payment
+chargeoff_is_last_statement,True,0,no statements after write-off
+chargeoff_at_180_dpd,True,0,write-off at 180+ DPD
+chargeoff_amount_matches_balance,True,0,write-off = last closing balance
+recovery_within_chargeoff,True,0,0 <= recovery <= charge-off
+no_statements_before_open,True,0,statement month >= open month

@@ -1,0 +1,8 @@
+{
+  "seed": 42,
+  "n_customers": 60,
+  "n_accounts": 70,
+  "n_months": 12,
+  "start_month": "2024-01",
+  "end_month": "2024-12"
+}
